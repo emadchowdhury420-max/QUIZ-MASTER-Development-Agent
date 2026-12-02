@@ -1,0 +1,6 @@
+{
+  "name": "Quiz Master",
+  "description": "Quiz Master (Learn • Play • Win) — Educational quiz platform with competitions, XP leaderboards, referrals, and rewards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Quiz Master</string>
+    <string name="brand_title">QUIZ MASTER</string>
+    <string name="brand_tagline">LEARN • PLAY • WIN</string>
+    <string name="age_notice_18_plus">18+ Only • Educational Quiz Platform (BDT)</string>
+    <string name="sign_in_with_google">Continue with Google</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="nav_home">Quizzes</string>
+    <string name="nav_leaderboard">Ranks &amp; Prizes</string>
+    <string name="nav_wallet">Wallet &amp; Profile</string>
+    <string name="nav_admin">Super Admin</string>
+    <string name="ad_label_sponsored">Sponsored Advertisement • Start.io</string>
+    <string name="error_network_unavailable">Network error. Please verify your internet connection and try again.</string>
+    <string name="error_auth_backend_unconfigured">Mobile/password and OTP auth backend URL is not configured yet (set AUTH_API_BASE_URL in Secrets). Use Google Sign-In or Firebase Phone Auth after setup.</string>
+    <string name="cd_brand_emblem">Quiz Master championship emblem</string>
+    <string name="cd_profile_avatar">User profile photo</string>
+</resources>

@@ -1,0 +1,572 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private authenticated user account metadata, role assignment, 18+ age gate confirmation, mobile verification status, and referral linkage.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "mobileVerified": { "type": "boolean" },
+        "accountVerificationStatus": { "type": "string", "enum": ["unverified", "mobile_verified", "verified", "suspended"] },
+        "role": { "type": "string", "enum": ["user", "super_admin"] },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "age18PlusConfirmed": { "type": "boolean" },
+        "termsAccepted": { "type": "boolean" },
+        "termsVersion": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "referredByUserId": { "type": "string" },
+        "lastLoginAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "mobileVerified", "accountVerificationStatus", "role", "status", "age18PlusConfirmed", "termsAccepted", "termsVersion", "referralCode", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User-editable profile preferences paired with server-authoritative daily, weekly, referral, and total XP progression.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "mobileNumberMasked": { "type": "string" },
+        "bio": { "type": "string" },
+        "country": { "type": "string" },
+        "preferredLanguage": { "type": "string" },
+        "dailyXp": { "type": "integer" },
+        "weeklyXp": { "type": "integer" },
+        "referralXp": { "type": "integer" },
+        "totalXp": { "type": "integer" },
+        "currentLevel": { "type": "integer" },
+        "quizzesCompleted": { "type": "integer" },
+        "winStreak": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "preferredLanguage", "dailyXp", "weeklyXp", "referralXp", "totalXp", "currentLevel", "quizzesCompleted", "winStreak", "createdAt", "updatedAt"]
+    },
+    "ReferralCodeIndex": {
+      "title": "ReferralCodeIndex",
+      "description": "Non-PII exact-lookup index mapping an uppercase referral code to its owner UID.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "ownerUserId": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "ownerUserId", "active", "createdAt"]
+    },
+    "AuthCredential": {
+      "title": "AuthCredential",
+      "description": "Server-only salted password hash, failed attempt counters, and lockout timestamps.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "hashAlgorithm": { "type": "string", "enum": ["ARGON2ID", "SCRYPT"] },
+        "failedLoginAttempts": { "type": "integer" },
+        "lockedUntil": { "type": "string", "format": "date-time" },
+        "passwordUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "passwordHash", "hashAlgorithm", "failedLoginAttempts", "passwordUpdatedAt"]
+    },
+    "MobileDirectory": {
+      "title": "MobileDirectory",
+      "description": "Server-only uniqueness index enforcing one account per E.164 mobile number.",
+      "type": "object",
+      "properties": {
+        "mobileE164": { "type": "string" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mobileE164", "userId", "createdAt"]
+    },
+    "OtpChallenge": {
+      "title": "OtpChallenge",
+      "description": "Server-only hashed OTP challenge with expiration and rate-limit metadata.",
+      "type": "object",
+      "properties": {
+        "mobileE164": { "type": "string" },
+        "purpose": { "type": "string", "enum": ["registration", "password_reset", "mobile_verify"] },
+        "otpHash": { "type": "string" },
+        "attempts": { "type": "integer" },
+        "maxAttempts": { "type": "integer" },
+        "requestCount": { "type": "integer" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "consumedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mobileE164", "purpose", "otpHash", "attempts", "maxAttempts", "requestCount", "expiresAt", "createdAt"]
+    },
+    "AuthSession": {
+      "title": "AuthSession",
+      "description": "Server-managed user authentication session audit records.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authMethod": { "type": "string", "enum": ["google", "mobile_password", "phone_otp"] },
+        "status": { "type": "string", "enum": ["active", "revoked", "expired"] },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "lastSeenAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authMethod", "status", "expiresAt", "lastSeenAt", "createdAt"]
+    },
+    "QuizModeConfig": {
+      "title": "QuizModeConfig",
+      "description": "Admin-configurable quiz modes (Quick 5, Daily 10, Challenge 20, Premium 30, Special Championship 40).",
+      "type": "object",
+      "properties": {
+        "modeKey": { "type": "string", "enum": ["quick", "daily", "challenge", "premium", "special_championship"] },
+        "title": { "type": "string" },
+        "titleBn": { "type": "string" },
+        "description": { "type": "string" },
+        "questionCount": { "type": "integer" },
+        "timePerQuestionSeconds": { "type": "integer" },
+        "xpPerCorrect": { "type": "integer" },
+        "revealAnswersDuringQuiz": { "type": "boolean" },
+        "competitive": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "updatedByAdminId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["modeKey", "title", "titleBn", "description", "questionCount", "timePerQuestionSeconds", "xpPerCorrect", "revealAnswersDuringQuiz", "competitive", "sortOrder", "active", "updatedByAdminId", "createdAt", "updatedAt"]
+    },
+    "QuizCategory": {
+      "title": "QuizCategory",
+      "description": "Educational quiz category metadata in Bangla and English managed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string" },
+        "title": { "type": "string" },
+        "titleBn": { "type": "string" },
+        "description": { "type": "string" },
+        "iconKey": { "type": "string" },
+        "accentHex": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "questionCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "title", "titleBn", "description", "iconKey", "accentHex", "sortOrder", "active", "questionCount", "createdAt", "updatedAt"]
+    },
+    "QuizSubcategory": {
+      "title": "QuizSubcategory",
+      "description": "Structured subcategory nested logically under a QuizCategory.",
+      "type": "object",
+      "properties": {
+        "categoryId": { "type": "string" },
+        "title": { "type": "string" },
+        "titleBn": { "type": "string" },
+        "description": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["categoryId", "title", "titleBn", "description", "sortOrder", "active", "createdAt", "updatedAt"]
+    },
+    "HistoricalPersonality": {
+      "title": "HistoricalPersonality",
+      "description": "Educational topic card for historical and contemporary personalities with balanced context and reliable sources.",
+      "type": "object",
+      "properties": {
+        "nameBn": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "subcategoryId": { "type": "string" },
+        "periodLabel": { "type": "string" },
+        "roleSummary": { "type": "string" },
+        "verifiedContext": { "type": "string" },
+        "disputedNotes": { "type": "string" },
+        "sourceReference": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nameBn", "nameEn", "categoryId", "subcategoryId", "periodLabel", "roleSummary", "verifiedContext", "sourceReference", "sortOrder", "active", "createdAt", "updatedAt"]
+    },
+    "Question": {
+      "title": "Question",
+      "description": "Public Bangla question prompt and 4 options without exposing the correct answer key.",
+      "type": "object",
+      "properties": {
+        "categoryId": { "type": "string" },
+        "subcategoryId": { "type": "string" },
+        "personalityId": { "type": "string" },
+        "promptBn": { "type": "string" },
+        "optionsBn": { "type": "array" },
+        "difficulty": { "type": "string", "enum": ["easy", "medium", "hard"] },
+        "historicalPeriod": { "type": "string" },
+        "sourceReference": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "approved", "published"] },
+        "xpReward": { "type": "integer" },
+        "timeLimitSeconds": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdByAdminId": { "type": "string" },
+        "approvedByAdminId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["categoryId", "promptBn", "optionsBn", "difficulty", "sourceReference", "status", "xpReward", "timeLimitSeconds", "active", "createdByAdminId", "createdAt", "updatedAt"]
+    },
+    "QuestionAnswerKey": {
+      "title": "QuestionAnswerKey",
+      "description": "Admin/server-only answer key and explanation isolated from players during live quizzes.",
+      "type": "object",
+      "properties": {
+        "questionId": { "type": "string" },
+        "correctOptionIndex": { "type": "integer" },
+        "explanationBn": { "type": "string" },
+        "sourceReference": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["questionId", "correctOptionIndex", "explanationBn", "sourceReference", "updatedAt"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Player quiz session lifecycle tracked from start to submission, expiration, and server verification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "subcategoryId": { "type": "string" },
+        "competitionId": { "type": "string" },
+        "mode": { "type": "string", "enum": ["quick", "daily", "challenge", "premium", "special_championship"] },
+        "status": { "type": "string", "enum": ["in_progress", "submitted", "verified", "expired"] },
+        "questionIds": { "type": "array" },
+        "selectedOptions": { "type": "array" },
+        "answersCount": { "type": "integer" },
+        "timedOut": { "type": "boolean" },
+        "durationSeconds": { "type": "integer" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "categoryId", "mode", "status", "questionIds", "selectedOptions", "answersCount", "timedOut", "durationSeconds", "expiresAt", "startedAt", "updatedAt"]
+    },
+    "QuizResult": {
+      "title": "QuizResult",
+      "description": "Server-verified quiz scoring, XP award, post-completion explanations, and separate cash reward attribution.",
+      "type": "object",
+      "properties": {
+        "attemptId": { "type": "string" },
+        "userId": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "mode": { "type": "string", "enum": ["quick", "daily", "challenge", "premium", "special_championship"] },
+        "competitionId": { "type": "string" },
+        "totalQuestions": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "incorrectCount": { "type": "integer" },
+        "accuracyPercent": { "type": "integer" },
+        "xpAwarded": { "type": "integer" },
+        "cashRewardPaisa": { "type": "integer" },
+        "explanationSummaries": { "type": "array" },
+        "verifiedByServer": { "type": "boolean" },
+        "verifiedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["attemptId", "userId", "categoryId", "mode", "totalQuestions", "correctCount", "incorrectCount", "accuracyPercent", "xpAwarded", "cashRewardPaisa", "verifiedByServer", "verifiedAt", "createdAt"]
+    },
+    "XpTransaction": {
+      "title": "XpTransaction",
+      "description": "Immutable XP ledger entry written exclusively by server/admin. Referral XP excluded from weekly competition.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "amount": { "type": "integer" },
+        "bucket": { "type": "string", "enum": ["competition_xp", "referral_xp", "admin_xp"] },
+        "sourceType": { "type": "string", "enum": ["quiz_win", "daily_bonus", "weekly_bonus", "referral_bonus", "admin_adjustment"] },
+        "referenceId": { "type": "string" },
+        "countsTowardWeekly": { "type": "boolean" },
+        "balanceAfter": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amount", "bucket", "sourceType", "referenceId", "countsTowardWeekly", "balanceAfter", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Server-maintained daily, weekly, and historical leaderboard ranking entry scoped by periodKey.",
+      "type": "object",
+      "properties": {
+        "periodKey": { "type": "string" },
+        "periodType": { "type": "string", "enum": ["daily", "weekly", "all_time"] },
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "competitionXp": { "type": "integer" },
+        "rank": { "type": "integer" },
+        "winsCount": { "type": "integer" },
+        "archived": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["periodKey", "periodType", "userId", "displayName", "competitionXp", "rank", "winsCount", "archived", "updatedAt"]
+    },
+    "CompetitionAnnouncement": {
+      "title": "CompetitionAnnouncement",
+      "description": "Friday weekly result announcements and daily winner archive records.",
+      "type": "object",
+      "properties": {
+        "periodKey": { "type": "string" },
+        "periodType": { "type": "string", "enum": ["daily", "weekly"] },
+        "title": { "type": "string" },
+        "announcementDay": { "type": "string" },
+        "winnerSummary": { "type": "string" },
+        "winnerUserIds": { "type": "array" },
+        "publishedByAdminId": { "type": "string" },
+        "publishedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["periodKey", "periodType", "title", "announcementDay", "winnerSummary", "winnerUserIds", "publishedByAdminId", "publishedAt"]
+    },
+    "DailyReward": {
+      "title": "DailyReward",
+      "description": "Configurable daily competition prizes in BDT (1st ৳100, 2nd ৳50, 3rd ৳30, 4th ৳20, 5th ৳10) bounded by available budget.",
+      "type": "object",
+      "properties": {
+        "competitionDate": { "type": "string" },
+        "title": { "type": "string" },
+        "prizePoolPaisa": { "type": "integer" },
+        "availableBudgetPaisa": { "type": "integer" },
+        "prizeTiersPaisa": { "type": "array" },
+        "topWinnersCount": { "type": "integer" },
+        "entryFeeXp": { "type": "integer" },
+        "status": { "type": "string", "enum": ["scheduled", "active", "settling", "settled"] },
+        "startsAt": { "type": "string", "format": "date-time" },
+        "endsAt": { "type": "string", "format": "date-time" },
+        "settledAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["competitionDate", "title", "prizePoolPaisa", "availableBudgetPaisa", "prizeTiersPaisa", "topWinnersCount", "entryFeeXp", "status", "startsAt", "endsAt", "createdAt", "updatedAt"]
+    },
+    "WeeklyReward": {
+      "title": "WeeklyReward",
+      "description": "Configurable weekly competition prizes in BDT (1st ৳1,000, 2nd ৳500, 3rd ৳300) with Friday announcement.",
+      "type": "object",
+      "properties": {
+        "weekKey": { "type": "string" },
+        "title": { "type": "string" },
+        "prizePoolPaisa": { "type": "integer" },
+        "availableBudgetPaisa": { "type": "integer" },
+        "prizeTiersPaisa": { "type": "array" },
+        "topWinnersCount": { "type": "integer" },
+        "minQuizzesRequired": { "type": "integer" },
+        "announcementDay": { "type": "string" },
+        "status": { "type": "string", "enum": ["scheduled", "active", "settling", "settled"] },
+        "startsAt": { "type": "string", "format": "date-time" },
+        "endsAt": { "type": "string", "format": "date-time" },
+        "settledAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["weekKey", "title", "prizePoolPaisa", "availableBudgetPaisa", "prizeTiersPaisa", "topWinnersCount", "minQuizzesRequired", "announcementDay", "status", "startsAt", "endsAt", "createdAt", "updatedAt"]
+    },
+    "Referral": {
+      "title": "Referral",
+      "description": "Verified referral link requiring mobile verification, 5 valid quizzes, and 7-day validation for ৳5 commission.",
+      "type": "object",
+      "properties": {
+        "referrerUserId": { "type": "string" },
+        "referredUserId": { "type": "string" },
+        "referralCodeUsed": { "type": "string" },
+        "referredMobileVerified": { "type": "boolean" },
+        "validQuizzesCompleted": { "type": "integer" },
+        "validationDaysRequired": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "qualified", "rejected"] },
+        "rejectionReason": { "type": "string" },
+        "qualifiedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referrerUserId", "referredUserId", "referralCodeUsed", "referredMobileVerified", "validQuizzesCompleted", "validationDaysRequired", "status", "createdAt", "updatedAt"]
+    },
+    "ReferralCommission": {
+      "title": "ReferralCommission",
+      "description": "Server-calculated ৳5 commission credit earned from qualified referral activity.",
+      "type": "object",
+      "properties": {
+        "referrerUserId": { "type": "string" },
+        "referredUserId": { "type": "string" },
+        "referralId": { "type": "string" },
+        "sourceTxId": { "type": "string" },
+        "amountPaisa": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "credited", "reversed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referrerUserId", "referredUserId", "referralId", "sourceTxId", "amountPaisa", "status", "createdAt", "updatedAt"]
+    },
+    "Wallet": {
+      "title": "Wallet",
+      "description": "Server-authoritative BDT cash reward wallet with separate cash rewards, referral commission, pending, available, and withdrawn balances.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "cashRewardsPaisa": { "type": "integer" },
+        "referralCommissionPaisa": { "type": "integer" },
+        "pendingBalancePaisa": { "type": "integer" },
+        "availableBalancePaisa": { "type": "integer" },
+        "totalWithdrawnPaisa": { "type": "integer" },
+        "currency": { "type": "string" },
+        "frozen": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "cashRewardsPaisa", "referralCommissionPaisa", "pendingBalancePaisa", "availableBalancePaisa", "totalWithdrawnPaisa", "currency", "frozen", "createdAt", "updatedAt"]
+    },
+    "WithdrawalRequest": {
+      "title": "WithdrawalRequest",
+      "description": "User BDT payout request via bKash or Nagad reviewed and settled by Super Admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "amountPaisa": { "type": "integer" },
+        "method": { "type": "string", "enum": ["bkash", "nagad"] },
+        "paymentNumber": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "processing", "paid", "rejected"] },
+        "transactionId": { "type": "string" },
+        "reviewedByAdminId": { "type": "string" },
+        "reviewNote": { "type": "string" },
+        "paidAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amountPaisa", "method", "paymentNumber", "status", "createdAt", "updatedAt"]
+    },
+    "AdvertisementSettings": {
+      "title": "AdvertisementSettings",
+      "description": "Ad placement and frequency cap configuration managed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "providerName": { "type": "string" },
+        "bannerEnabled": { "type": "boolean" },
+        "interstitialEnabled": { "type": "boolean" },
+        "rewardedEnabled": { "type": "boolean" },
+        "interstitialCooldownSec": { "type": "integer" },
+        "maxRewardedAdsPerDay": { "type": "integer" },
+        "adUnitConfigNote": { "type": "string" },
+        "updatedByAdminId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["providerName", "bannerEnabled", "interstitialEnabled", "rewardedEnabled", "interstitialCooldownSec", "maxRewardedAdsPerDay", "adUnitConfigNote", "updatedByAdminId", "updatedAt"]
+    },
+    "RevenueSnapshot": {
+      "title": "RevenueSnapshot",
+      "description": "Admin-recorded platform revenue and prize liability analytics snapshot in BDT paisa.",
+      "type": "object",
+      "properties": {
+        "periodKey": { "type": "string" },
+        "adRevenuePaisa": { "type": "integer" },
+        "prizeLiabilityPaisa": { "type": "integer" },
+        "referralLiabilityPaisa": { "type": "integer" },
+        "payoutsSettledPaisa": { "type": "integer" },
+        "notes": { "type": "string" },
+        "recordedByAdminId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["periodKey", "adRevenuePaisa", "prizeLiabilityPaisa", "referralLiabilityPaisa", "payoutsSettledPaisa", "recordedByAdminId", "createdAt"]
+    },
+    "NotificationBroadcast": {
+      "title": "NotificationBroadcast",
+      "description": "Admin-published in-app notifications for competitions, results, and maintenance.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "audience": { "type": "string", "enum": ["all_users", "competition_winners", "maintenance"] },
+        "active": { "type": "boolean" },
+        "createdByAdminId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "audience", "active", "createdByAdminId", "createdAt"]
+    },
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "Role-based access control directory for Super Admin and Moderator accounts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["super_admin", "moderator"] },
+        "active": { "type": "boolean" },
+        "grantedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "role", "active", "grantedBy", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable append-only security and administrative audit trail.",
+      "type": "object",
+      "properties": {
+        "actorId": { "type": "string" },
+        "actorRole": { "type": "string", "enum": ["super_admin", "moderator", "system"] },
+        "action": { "type": "string" },
+        "targetCollection": { "type": "string" },
+        "targetDocumentId": { "type": "string" },
+        "summary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorId", "actorRole", "action", "targetCollection", "targetDocumentId", "summary", "createdAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global application rules including 18+ minimum age, BDT payout thresholds, referral bonus, and XP rates.",
+      "type": "object",
+      "properties": {
+        "minAgeYears": { "type": "integer" },
+        "maintenanceMode": { "type": "boolean" },
+        "minWithdrawalPaisa": { "type": "integer" },
+        "maxDailyWithdrawalPaisa": { "type": "integer" },
+        "referralCommissionPaisa": { "type": "integer" },
+        "xpPerCorrectAnswer": { "type": "integer" },
+        "termsVersion": { "type": "string" },
+        "updatedByAdminId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["minAgeYears", "maintenanceMode", "minWithdrawalPaisa", "maxDailyWithdrawalPaisa", "referralCommissionPaisa", "xpPerCorrectAnswer", "termsVersion", "updatedByAdminId", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserAccount" }, "description": "Private user accounts and 18+ verification." },
+    "/user_profiles/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "User profile and separate daily/weekly/referral/total XP." },
+    "/referral_codes/{code}": { "schema": { "$ref": "#/entities/ReferralCodeIndex" }, "description": "Exact-lookup referral code index." },
+    "/auth_credentials/{userId}": { "schema": { "$ref": "#/entities/AuthCredential" }, "description": "Server-only password hashes and lockouts." },
+    "/mobile_directory/{mobileE164}": { "schema": { "$ref": "#/entities/MobileDirectory" }, "description": "Server-only mobile uniqueness index." },
+    "/otp_challenges/{challengeId}": { "schema": { "$ref": "#/entities/OtpChallenge" }, "description": "Server-only OTP challenges." },
+    "/auth_sessions/{sessionId}": { "schema": { "$ref": "#/entities/AuthSession" }, "description": "Server-managed auth sessions." },
+    "/quiz_modes/{modeId}": { "schema": { "$ref": "#/entities/QuizModeConfig" }, "description": "Configurable quiz modes." },
+    "/quiz_categories/{categoryId}": { "schema": { "$ref": "#/entities/QuizCategory" }, "description": "20 educational categories." },
+    "/quiz_subcategories/{subcategoryId}": { "schema": { "$ref": "#/entities/QuizSubcategory" }, "description": "Quiz subcategories." },
+    "/historical_personalities/{personalityId}": { "schema": { "$ref": "#/entities/HistoricalPersonality" }, "description": "Historical and contemporary personality profiles." },
+    "/questions/{questionId}": { "schema": { "$ref": "#/entities/Question" }, "description": "Published Bangla questions." },
+    "/question_answer_keys/{questionId}": { "schema": { "$ref": "#/entities/QuestionAnswerKey" }, "description": "Admin/server-only answer keys." },
+    "/quiz_attempts/{attemptId}": { "schema": { "$ref": "#/entities/QuizAttempt" }, "description": "Quiz attempt sessions." },
+    "/quiz_results/{resultId}": { "schema": { "$ref": "#/entities/QuizResult" }, "description": "Server-verified quiz outcomes." },
+    "/xp_transactions/{txId}": { "schema": { "$ref": "#/entities/XpTransaction" }, "description": "Immutable XP transaction ledger." },
+    "/leaderboards/{periodKey}/entries/{userId}": { "schema": { "$ref": "#/entities/LeaderboardEntry" }, "description": "Daily, weekly, and historical leaderboard rankings." },
+    "/competition_announcements/{announcementId}": { "schema": { "$ref": "#/entities/CompetitionAnnouncement" }, "description": "Friday weekly result announcements and winner archives." },
+    "/daily_rewards/{rewardId}": { "schema": { "$ref": "#/entities/DailyReward" }, "description": "Daily BDT competition prizes." },
+    "/weekly_rewards/{rewardId}": { "schema": { "$ref": "#/entities/WeeklyReward" }, "description": "Weekly BDT competition prizes." },
+    "/referrals/{referralId}": { "schema": { "$ref": "#/entities/Referral" }, "description": "Referral qualification records (mobile + 5 quizzes + 7 days)." },
+    "/referral_commissions/{commissionId}": { "schema": { "$ref": "#/entities/ReferralCommission" }, "description": "৳5 referral commission ledger." },
+    "/wallets/{userId}": { "schema": { "$ref": "#/entities/Wallet" }, "description": "User BDT wallet with separated balances." },
+    "/withdrawals/{withdrawalId}": { "schema": { "$ref": "#/entities/WithdrawalRequest" }, "description": "bKash/Nagad withdrawal requests." },
+    "/advertisement_settings/{configId}": { "schema": { "$ref": "#/entities/AdvertisementSettings" }, "description": "Advertisement placement config." },
+    "/revenue_snapshots/{snapshotId}": { "schema": { "$ref": "#/entities/RevenueSnapshot" }, "description": "Admin revenue analytics snapshots." },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/NotificationBroadcast" }, "description": "Admin announcements and notifications." },
+    "/admins/{adminId}": { "schema": { "$ref": "#/entities/AdminAccount" }, "description": "RBAC admin registry." },
+    "/audit_logs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Immutable admin audit logs." },
+    "/app_settings/{settingId}": { "schema": { "$ref": "#/entities/AppSettings" }, "description": "Global application settings." }
+  }
+}
